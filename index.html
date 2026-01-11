@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>One Pilot Tools - Job Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-blue: #5865f2;
+            --bg-light: #f3f4f9;
+            --white: #ffffff;
+            --text-main: #2d3436;
+            --text-muted: #636e72;
+            --border-color: #edf2f7;
+            --card-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            --success-green: #2ecc71;
+            --danger-red: #e74c3c;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-light); display: flex; min-height: 100vh; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 280px; background: var(--white); height: 100vh; position: fixed;
+            border-right: 1px solid var(--border-color); padding: 30px 20px; z-index: 100;
+        }
+        .sidebar-brand { font-weight: 700; font-size: 22px; color: var(--text-main); margin-bottom: 40px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .sidebar-brand i { color: var(--primary-blue); }
+        .menu-label { font-size: 12px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-top: 20px; margin-bottom: 15px; letter-spacing: 1px; }
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu li {
+            padding: 12px 15px; border-radius: 10px; cursor: pointer; margin-bottom: 5px;
+            transition: 0.3s; color: var(--text-main); display: flex; align-items: center; gap: 12px; font-weight: 500;
+        }
+        .sidebar-menu li:hover, .sidebar-menu li.active { background: #f0f2ff; color: var(--primary-blue); }
+        .sidebar-menu li.active { background: var(--primary-blue); color: white; }
+
+        /* --- MAIN CONTENT --- */
+        .main-container { margin-left: 280px; width: calc(100% - 280px); padding: 40px; }
+
+        /* --- TOP BAR --- */
+        .top-bar { display: flex; gap: 15px; margin-bottom: 40px; flex-wrap: wrap; }
+        
+        .search-wrapper {
+            background: var(--white); border-radius: 15px; padding: 0 25px;
+            display: flex; align-items: center; box-shadow: var(--card-shadow); 
+            border: 1px solid var(--border-color); flex-grow: 1; height: 60px;
+        }
+        .search-wrapper input { border: none; outline: none; width: 100%; font-size: 16px; margin-left: 10px; height: 100%; }
+
+        /* Buttons */
+        .btn {
+            height: 60px; padding: 0 20px; border: none; border-radius: 15px; 
+            font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px;
+            color: white; box-shadow: var(--card-shadow); transition: 0.3s; white-space: nowrap; font-size: 14px;
+        }
+        .btn:hover { transform: translateY(-2px); opacity: 0.9; }
+        .btn-add { background: var(--primary-blue); }
+        .btn-backup { background: var(--text-main); }
+        .btn-restore { background: var(--success-green); }
+        .btn-reset { background: var(--danger-red); }
+
+        /* --- GRID --- */
+        .job-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+        
+        .job-card-wrapper { position: relative; }
+        
+        .job-card {
+            background: var(--white); border-radius: 20px; overflow: hidden; box-shadow: var(--card-shadow);
+            transition: 0.3s; text-align: center; border: 1px solid var(--border-color); cursor: pointer; display: flex; flex-direction: column; text-decoration: none; color: inherit; height: 100%;
+            position: relative; z-index: 1; 
+        }
+        .job-card:hover { transform: translateY(-10px); box-shadow: 0 15px 35px rgba(88, 101, 242, 0.15); }
+        
+        /* --- 3 DOTS MENU --- */
+        .menu-container {
+            position: absolute; top: 15px; right: 15px; z-index: 50;
+        }
+        .menu-btn {
+            background: white; border: 1px solid #eee; font-size: 16px; color: var(--text-muted);
+            cursor: pointer; padding: 6px 12px; border-radius: 8px; transition: 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .menu-btn:hover { color: var(--primary-blue); border-color: var(--primary-blue); }
+
+        .dropdown-menu {
+            position: absolute; right: 0; top: 40px; background: white; 
+            box-shadow: 0 5px 25px rgba(0,0,0,0.15); border-radius: 10px; overflow: hidden;
+            display: none; min-width: 140px; border: 1px solid var(--border-color); animation: fadeIn 0.2s;
+        }
+        .dropdown-menu.show { display: block; }
+        
+        .dropdown-item {
+            padding: 12px 15px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px;
+            color: var(--text-main); transition: 0.2s; border-bottom: 1px solid #f5f5f5;
+        }
+        .dropdown-item:last-child { border-bottom: none; }
+        .dropdown-item:hover { background: #f8f9fa; color: var(--primary-blue); }
+        .dropdown-item.delete { color: var(--danger-red); }
+        .dropdown-item.delete:hover { background: #fff5f5; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Card Content */
+        .card-image { padding: 40px 20px; background: #fafafa; display: flex; justify-content: center; align-items: center; height: 160px; }
+        .card-image i { font-size: 60px; color: var(--primary-blue); opacity: 0.8; }
+        .card-info { padding: 25px 20px; flex-grow: 1; }
+        .card-info h3 { font-size: 18px; margin-bottom: 5px; }
+        .card-info p { color: var(--text-muted); font-size: 14px; }
+        
+        .btn-action { 
+            background: var(--primary-blue); color: white; padding: 15px; 
+            font-weight: 600; text-align: center; border-top: 1px solid rgba(255,255,255,0.1);
+            transition: 0.3s;
+        }
+        .job-card:hover .btn-action { background: #4752c4; }
+
+        /* --- MODAL --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal {
+            background: white; padding: 30px; border-radius: 20px; width: 400px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2); animation: popIn 0.3s;
+        }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        .modal h2 { margin-bottom: 20px; color: var(--text-main); }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 600; color: var(--text-muted); }
+        .form-group input { width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; outline: none; }
+        .form-group input:focus { border-color: var(--primary-blue); }
+        
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-btns button { flex: 1; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .btn-cancel { background: #f1f2f6; color: var(--text-main); }
+        .btn-save { background: var(--primary-blue); color: white; }
+
+        @media (max-width: 1100px) { .job-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 768px) { 
+            .sidebar { display: none; } 
+            .main-container { margin-left: 0; width: 100%; padding: 20px; } 
+            .job-grid { grid-template-columns: 1fr; } 
+            .top-bar { flex-direction: column; }
+            .btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body onclick="closeAllMenus(event)">
+
+    <!-- SIDEBAR (Removed Extra Categories) -->
+    <div class="sidebar">
+        <div class="sidebar-brand" onclick="location.reload()">
+            <i class="fas fa-briefcase"></i> Job Portal
+        </div>
+        <div class="menu-label">Categories</div>
+        <ul class="sidebar-menu">
+            <li class="active"><i class="fas fa-globe"></i> All Jobs Links</li>
+        </ul>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-container">
+        
+        <div class="top-bar">
+            <div class="search-wrapper">
+                <i class="fas fa-search" style="color: var(--text-muted)"></i>
+                <input type="text" id="searchInput" placeholder="Search department..." onkeyup="searchJob()" onkeydown="handleEnter(event)">
+            </div>
+
+            <button class="btn btn-add" onclick="openModal()" title="Add New Department">
+                <i class="fas fa-plus"></i> Add
+            </button>
+            <button class="btn btn-backup" onclick="downloadBackup()">
+                <i class="fas fa-download"></i> Backup
+            </button>
+            <button class="btn btn-restore" onclick="document.getElementById('fileInput').click()">
+                <i class="fas fa-upload"></i> Restore
+            </button>
+            <button class="btn btn-reset" onclick="resetData()" title="Fix Broken Links">
+                <i class="fas fa-sync-alt"></i> Reset Data
+            </button>
+            
+            <input type="file" id="fileInput" style="display: none" onchange="restoreBackup(this)">
+        </div>
+
+        <div class="job-grid" id="cardGrid"></div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h2 id="modalTitle">Add Department</h2>
+            <div class="form-group">
+                <label>Department Name</label>
+                <input type="text" id="newTitle" placeholder="Ex: Multan Police" onkeydown="modalEnter(event)">
+            </div>
+            <div class="form-group">
+                <label>Website Link</label>
+                <input type="text" id="newLink" placeholder="Ex: https://website.com" onkeydown="modalEnter(event)">
+            </div>
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn-save" id="saveBtnText" onclick="saveNewJob()">Save Job</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const defaultJobs = [
+            { title: "PPSC Punjab", icon: "fa-file-signature", link: "https://www.ppsc.gop.pk" },
+            { title: "FPSC Federal", icon: "fa-building", link: "https://www.fpsc.gov.pk" },
+            { title: "Pakistan Army", icon: "fa-shield-alt", link: "https://www.joinpakarmy.gov.pk" },
+            { title: "Pakistan Navy", icon: "fa-anchor", link: "https://www.joinpaknavy.gov.pk" },
+            { title: "Pakistan Air Force", icon: "fa-jet-fighter", link: "https://www.joinpaf.gov.pk" },
+            { title: "Punjab Police", icon: "fa-user-shield", link: "https://punjabpolice.gov.pk/" },
+            { title: "FIA Jobs", icon: "fa-user-secret", link: "https://jobs.fia.gov.pk/" },
+            { title: "Nadra Jobs", icon: "fa-id-card", link: "https://www.nadra.gov.pk/careers/" },
+            { title: "ASF (Airports)", icon: "fa-plane-departure", link: "https://www.asf.gov.pk/" },
+            { title: "FBR Pakistan", icon: "fa-coins", link: "https://fbr.gov.pk" },
+            { title: "NTS Testing", icon: "fa-pencil-alt", link: "https://www.nts.org.pk/" },
+            { title: "Motorway Police", icon: "fa-car", link: "http://nhmp.gov.pk/" },
+            { title: "WAPDA", icon: "fa-bolt", link: "http://www.wapda.gov.pk/" },
+            { title: "Pakistan Railways", icon: "fa-train", link: "https://www.pakrail.gov.pk/" },
+            { title: "Atomic Energy", icon: "fa-atom", link: "http://www.paec.gov.pk/careers" },
+            { title: "State Bank (SBP)", icon: "fa-landmark", link: "https://www.sbp.org.pk/careers/" },
+            { title: "Rescue 1122", icon: "fa-ambulance", link: "https://www.rescue.gov.pk/" },
+            { title: "Sindh Police", icon: "fa-star", link: "https://sindhpolice.gov.pk/" },
+            { title: "KP Police", icon: "fa-user-graduate", link: "https://kppolice.gov.pk/" },
+            { title: "Ministry of Defence", icon: "fa-flag", link: "https://mod.gov.pk/" }
+        ];
+
+        let jobs = JSON.parse(localStorage.getItem('myJobPortalData')) || defaultJobs;
+        let visibleJobs = [];
+        let editingIndex = -1; 
+
+        // --- SMART ICON ---
+        function getIconByTitle(title) {
+            const t = title.toLowerCase();
+            if (t.includes('police')) return 'fa-user-shield';
+            if (t.includes('army') || t.includes('defence') || t.includes('rangers')) return 'fa-shield-alt';
+            if (t.includes('navy') || t.includes('marine')) return 'fa-anchor';
+            if (t.includes('air') || t.includes('paf') || t.includes('asf') || t.includes('aviation')) return 'fa-plane-departure';
+            if (t.includes('railway') || t.includes('train')) return 'fa-train';
+            if (t.includes('bank') || t.includes('sbp') || t.includes('finance')) return 'fa-landmark';
+            if (t.includes('medical') || t.includes('health') || t.includes('hospital') || t.includes('rescue')) return 'fa-ambulance';
+            if (t.includes('education') || t.includes('school') || t.includes('university') || t.includes('college')) return 'fa-graduation-cap';
+            if (t.includes('wapda') || t.includes('electric') || t.includes('lesco')) return 'fa-bolt';
+            if (t.includes('nadra') || t.includes('passport')) return 'fa-id-card';
+            if (t.includes('fia') || t.includes('intelligence') || t.includes('nab')) return 'fa-user-secret';
+            if (t.includes('fbr') || t.includes('tax') || t.includes('revenue')) return 'fa-coins';
+            if (t.includes('court') || t.includes('law') || t.includes('justice')) return 'fa-balance-scale';
+            if (t.includes('teaching') || t.includes('teacher')) return 'fa-chalkboard-teacher';
+            if (t.includes('post') || t.includes('mail')) return 'fa-envelope-open-text';
+            return 'fa-briefcase'; 
+        }
+
+        function render(data) {
+            visibleJobs = data;
+            const grid = document.getElementById('cardGrid');
+            grid.innerHTML = '';
+            
+            if(data.length === 0) {
+                grid.innerHTML = '<h3 style="color:var(--text-muted); grid-column: 1/-1; text-align:center; padding: 20px;">No department found.</h3>';
+                return;
+            }
+
+            data.forEach((item, index) => {
+                const iconClass = item.icon || "fa-briefcase";
+                const realIndex = jobs.indexOf(item); 
+                
+                grid.innerHTML += `
+                    <div class="job-card-wrapper">
+                        <!-- Menu Button -->
+                        <div class="menu-container">
+                            <button class="menu-btn" onclick="toggleMenu(event, ${realIndex})">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                            <div class="dropdown-menu" id="menu-${realIndex}">
+                                <div class="dropdown-item" onclick="editJob(${realIndex})">
+                                    <i class="fas fa-edit"></i> Edit
+                                </div>
+                                <div class="dropdown-item delete" onclick="deleteJob(${realIndex})">
+                                    <i class="fas fa-trash"></i> Delete
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Main Clickable Card -->
+                        <a href="${item.link}" target="_blank" class="job-card">
+                            <div class="card-image"><i class="fas ${iconClass}"></i></div>
+                            <div class="card-info">
+                                <h3>${item.title}</h3>
+                                <p>Official Website</p>
+                            </div>
+                            <div class="btn-action">
+                                Apply Now <i class="fas fa-external-link-alt" style="margin-left:8px; font-size:14px;"></i>
+                            </div>
+                        </a>
+                    </div>`;
+            });
+        }
+
+        function searchJob() {
+            const val = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = jobs.filter(j => j.title.toLowerCase().includes(val));
+            render(filtered);
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (visibleJobs.length > 0) window.open(visibleJobs[0].link, '_blank');
+            }
+        }
+
+        // --- MENU LOGIC ---
+        function toggleMenu(e, index) {
+            e.stopPropagation(); 
+            e.preventDefault(); 
+            closeAllMenus();
+            const menu = document.getElementById(`menu-${index}`);
+            if(menu) menu.classList.add('show');
+        }
+
+        function closeAllMenus(e) {
+            document.querySelectorAll('.dropdown-menu').forEach(el => el.classList.remove('show'));
+        }
+
+        // --- ADD / EDIT SYSTEM ---
+        function openModal(isEdit = false) {
+            document.getElementById('modalOverlay').style.display = 'flex';
+            document.getElementById('newTitle').focus();
+            
+            if(!isEdit) {
+                editingIndex = -1;
+                document.getElementById('modalTitle').innerText = "Add Department";
+                document.getElementById('saveBtnText').innerText = "Save Job";
+                document.getElementById('newTitle').value = '';
+                document.getElementById('newLink').value = '';
+            }
+        }
+
+        function editJob(index) {
+            editingIndex = index;
+            const job = jobs[index];
+            document.getElementById('newTitle').value = job.title;
+            document.getElementById('newLink').value = job.link;
+            document.getElementById('modalTitle').innerText = "Edit Department";
+            document.getElementById('saveBtnText').innerText = "Update Job";
+            openModal(true);
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').style.display = 'none';
+        }
+
+        function saveNewJob() {
+            const title = document.getElementById('newTitle').value;
+            let link = document.getElementById('newLink').value;
+
+            if(!title || !link) { alert("Please fill both fields"); return; }
+            if(!link.startsWith('http')) { link = 'https://' + link; }
+
+            const autoIcon = getIconByTitle(title);
+            const jobObj = { title: title, link: link, icon: autoIcon };
+            
+            if(editingIndex === -1) {
+                jobs.push(jobObj); 
+            } else {
+                jobs[editingIndex] = jobObj;
+                editingIndex = -1; 
+            }
+            
+            localStorage.setItem('myJobPortalData', JSON.stringify(jobs));
+            searchJob(); 
+            closeModal();
+        }
+        
+        function modalEnter(e) { if(e.key === 'Enter') saveNewJob(); }
+
+        function deleteJob(index) {
+            if(confirm('Are you sure you want to delete?')) {
+                jobs.splice(index, 1);
+                localStorage.setItem('myJobPortalData', JSON.stringify(jobs));
+                searchJob(); 
+            }
+        }
+
+        function resetData() {
+            if(confirm("Warning: This will delete your custom changes and restore default links. Are you sure?")) {
+                localStorage.removeItem('myJobPortalData');
+                location.reload();
+            }
+        }
+
+        // --- BACKUP SYSTEM ---
+        function downloadBackup() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(jobs));
+            const node = document.createElement('a');
+            node.setAttribute("href", dataStr);
+            node.setAttribute("download", "job_portal_backup.json");
+            document.body.appendChild(node);
+            node.click();
+            node.remove();
+        }
+
+        function restoreBackup(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imp = JSON.parse(e.target.result);
+                    if(Array.isArray(imp)) {
+                        jobs = imp;
+                        localStorage.setItem('myJobPortalData', JSON.stringify(jobs));
+                        render(jobs);
+                        alert("Backup Restored!");
+                    } else { alert("Invalid file."); }
+                } catch(err) { alert("Error reading file."); }
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        render(jobs);
+    </script>
+</body>
+</html>
